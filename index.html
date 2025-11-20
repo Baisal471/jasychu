@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Story Builder</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Arial', sans-serif;
+        background: #f0f0f0;
+        color: #333;
+    }
+    header {
+        background: #555;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-size: 22px;
+        font-weight: bold;
+    }
+    #projectList, #editorScreen {
+        padding: 15px;
+    }
+    .project {
+        background: white;
+        margin-bottom: 10px;
+        padding: 12px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .project img {
+        max-width: 100%;
+        border-radius: 5px;
+        margin-top: 5px;
+    }
+    #editorScreen {
+        display: none;
+        height: calc(100vh - 100px);
+        display: flex;
+        flex-direction: column;
+    }
+    #editorScreen input {
+        padding: 10px;
+        font-size: 18px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    #editorScreen textarea {
+        flex: 1;
+        padding: 10px;
+        font-size: 16px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        resize: none;
+    }
+    #editorScreen img {
+        max-width: 100%;
+        border-radius: 5px;
+        margin-top: 10px;
+    }
+    #editorScreen button, #addProjectBtn {
+        margin-top: 10px;
+        padding: 12px;
+        background: #555;
+        color: white;
+        border: none;
+        font-size: 16px;
+        border-radius: 5px;
+        width: 100%;
+    }
+</style>
+</head>
+<body>
+
+<header>Story Builder</header>
+
+<div id="projectList"></div>
+<button id="addProjectBtn" onclick="addNewProject()">Создать новый проект</button>
+
+<div id="editorScreen">
+    <input type="text" id="storyTitle" placeholder="Название проекта">
+    <textarea id="storyText" placeholder="Пиши здесь свою историю..."></textarea>
+    <input type="text" id="storyImg" placeholder="Ссылка на картинку (опционально)">
+    <img id="previewImg" src="" style="display:none;">
+    <button onclick="saveProject()">Сохранить</button>
+    <button onclick="closeEditor()">Закрыть</button>
+</div>
+
+<script>
+let editingIndex = null;
+const sectionKey = 'inDevelopment';
+
+function loadProjects() {
+    const container = document.getElementById('projectList');
+    container.innerHTML = '';
+    const projects = JSON.parse(localStorage.getItem(sectionKey) || '[]');
+    projects.forEach((proj, idx) => {
+        const div = document.createElement('div');
+        div.className = 'project';
+        div.innerHTML = `<b>${proj.title}</b>${proj.img ? `<img src="${proj.img}">` : ''}`;
+        div.onclick = () => openEditor(idx);
+        container.appendChild(div);
+    });
+}
+
+function openEditor(index=null) {
+    editingIndex = index;
+    const projects = JSON.parse(localStorage.getItem(sectionKey) || '[]');
+    if(index !== null) {
+        document.getElementById('storyTitle').value = projects[index].title;
+        document.getElementById('storyText').value = projects[index].text;
+        document.getElementById('storyImg').value = projects[index].img || '';
+        document.getElementById('previewImg').src = projects[index].img || '';
+        document.getElementById('previewImg').style.display = projects[index].img ? 'block' : 'none';
+    } else {
+        document.getElementById('storyTitle').value = '';
+        document.getElementById('storyText').value = '';
+        document.getElementById('storyImg').value = '';
+        document.getElementById('previewImg').style.display = 'none';
+    }
+    document.getElementById('projectList').style.display = 'none';
+    document.getElementById('addProjectBtn').style.display = 'none';
+    document.getElementById('editorScreen').style.display = 'flex';
+}
+
+document.getElementById('storyImg').addEventListener('input', function() {
+    const url = this.value;
+    if(url) {
+        document.getElementById('previewImg').src = url;
+        document.getElementById('previewImg').style.display = 'block';
+    } else {
+        document.getElementById('previewImg').style.display = 'none';
+    }
+});
+
+function saveProject() {
+    const title = document.getElementById('storyTitle').value.trim();
+    const text = document.getElementById('storyText').value.trim();
+    const img = document.getElementById('storyImg').value.trim();
+    if(!title && !text) { alert('Введите название или текст'); return; }
+    const projects = JSON.parse(localStorage.getItem(sectionKey) || '[]');
+    const story = {title, text, img};
+    if(editingIndex !== null) projects[editingIndex] = story;
+    else projects.push(story);
+    localStorage.setItem(sectionKey, JSON.stringify(projects));
+    closeEditor();
+    loadProjects();
+}
+
+function closeEditor() {
+    document.getElementById('editorScreen').style.display = 'none';
+    document.getElementById('projectList').style.display = 'block';
+    document.getElementById('addProjectBtn').style.display = 'block';
+}
+
+function addNewProject() {
+    openEditor();
+}
+
+// Загрузка при старте
+loadProjects();
+</script>
+
+</body>
+</html>
